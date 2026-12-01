@@ -5,7 +5,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function moveTabToEnd(tabId, attempt = 0) {
+async function moveTabToEndAndFocus(tabId, attempt = 0) {
   try {
     const tab = await chrome.tabs.get(tabId);
     if (!tab || tab.pinned) {
@@ -15,15 +15,17 @@ async function moveTabToEnd(tabId, attempt = 0) {
     const tabs = await chrome.tabs.query({ windowId: tab.windowId });
     const lastIndex = tabs.length - 1;
 
-    if (lastIndex <= 0 || tab.index === lastIndex) {
-      return;
+    if (lastIndex > 0 && tab.index !== lastIndex) {
+      await chrome.tabs.move(tabId, { index: lastIndex });
     }
 
-    await chrome.tabs.move(tabId, { index: lastIndex });
+    if (!tab.active) {
+      await chrome.tabs.update(tabId, { active: true });
+    }
   } catch (err) {
     const message = err?.message || String(err);
 
-    // Tab was closed before we could move it — nothing to do.
+    // Tab was closed before we could move/focus it — nothing to do.
     if (message.includes("No tab with id")) {
       return;
     }
@@ -36,15 +38,15 @@ async function moveTabToEnd(tabId, attempt = 0) {
         message.includes("cannot be edited"))
     ) {
       await sleep(BASE_DELAY_MS * (attempt + 1));
-      return moveTabToEnd(tabId, attempt + 1);
+      return moveTabToEndAndFocus(tabId, attempt + 1);
     }
 
-    console.warn("[New Tabs at End] Could not move tab:", tabId, message);
+    console.warn("[New Tabs at End] Could not move/focus tab:", tabId, message);
   }
 }
 
 chrome.tabs.onCreated.addListener((newTab) => {
   if (newTab?.id !== undefined) {
-    moveTabToEnd(newTab.id);
+    moveTabToEndAndFocus(newTab.id);
   }
 });
