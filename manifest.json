@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "New Tabs at End",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Forces newly opened tabs to move to the end of the tab strip and immediately focuses them.",
   "permissions": ["tabs"],
   "incognito": "spanning",
